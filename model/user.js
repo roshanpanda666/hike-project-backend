@@ -16,7 +16,8 @@ const userSchema = new mongoose.Schema(
     },
     password:{
       type:String,
-      required:true
+      required:true,
+      select:false // never returned by queries; login uses .select("+password")
     },
     number: {
       type: Number,
@@ -74,6 +75,13 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true, // Automatically adds createdAt and updatedAt dates
+    toJSON: {
+      // a freshly created user (signup) still holds the hash in memory; strip it from responses
+      transform: (doc, ret) => {
+        delete ret.password;
+        return ret;
+      },
+    },
   }
 );
 
