@@ -31,4 +31,11 @@ build/
 backups/
 
 # user uploads (photos, avatars)
-uploads/
+/uploads/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.vercel

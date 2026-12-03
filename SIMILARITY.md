@@ -18,7 +18,7 @@ Returns other users ranked by how similar they are to user `:id`, with the reaso
 
 ## Scoring
 
-The weights live in `WEIGHTS` in `services/similarity.js`.
+The weights live in `WEIGHTS` in `server/similarity.js`.
 
 | Signal | Points |
 |---|---|
@@ -36,7 +36,7 @@ The weights live in `WEIGHTS` in `services/similarity.js`.
 
 **Fallback:** if the user has no hikes and follows nobody, or every match is someone they already follow, the endpoint returns popular hikers. They are ranked by follower count, then hike count, then same experience level. These results have `score: 0` and `reasons: { popular: true, followers, hikes, sameExperience }`.
 
-**Old data:** some ids in the database were stored as strings instead of ObjectIds. The search accepts both forms. `scripts/repair-references.js` fixes the stored data (see below).
+**Old data:** some ids in the database were stored as strings instead of ObjectIds. The search accepts both forms. `scripts/repair-references.cjs` fixes the stored data (see below).
 
 ## Response
 
@@ -62,16 +62,16 @@ The weights live in `WEIGHTS` in `services/similarity.js`.
 
 ## Files
 
-- `services/similarity.js` (new) builds the user's profile and runs the ranking aggregation.
-- `controllers/users.js`: `getSimilarUsers` validates `limit` and `page`, then calls the service.
-- `model/user.js` adds indexes on `hikes.hike` and `follower`. Mongoose creates them on server start; they now exist on Atlas.
-- `scripts/repair-references.js` (new) repairs reference data. See below.
+- `server/similarity.js` (new) builds the user's profile and runs the ranking aggregation.
+- `server/handlers/users.js`: `getSimilarUsers` validates `limit` and `page`, then calls the service.
+- `server/models/user.js` adds indexes on `hikes.hike` and `follower`. Mongoose creates them on server start; they now exist on Atlas.
+- `scripts/repair-references.cjs` (new) repairs reference data. See below.
 
 ## Data repair script
 
 ```
-node scripts/repair-references.js           # dry run: reports only
-node scripts/repair-references.js --apply   # writes, after saving a backup to backups/
+npm run repair              # dry run: reports only
+npm run repair -- --apply   # writes, after saving a backup to backups/
 ```
 
 It does four things:

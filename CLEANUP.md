@@ -1,5 +1,7 @@
 # Codebase cleanup: feature folders and REST URLs
 
+> **Note:** the Express backend described here has since been merged into the Next.js app. The URLs and behaviour are unchanged; the code now lives in `server/` (route table in `server/api.js`). See README.md.
+
 This change restructures the backend by feature, moves every endpoint to REST-style URLs, and finishes the hike CRUD. **Every URL changed**, so any Postman collection or client must be updated. The mapping is below.
 
 ## New layout
