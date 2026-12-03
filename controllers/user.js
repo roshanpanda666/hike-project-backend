@@ -5,7 +5,9 @@ async function createuser(req, res) {
         if (!req.body) {
             return res.status(400).json({ message: "Request body cannot be empty" });
         }
-        const adduser = await User.create(req.body)
+        // only accept profile fields; relations (hikes, follower, following, posts) are managed by their own routes
+        const { name, email, password, number, experience } = req.body
+        const adduser = await User.create({ name, email, password, number, experience })
         console.log(adduser)
         return res.status(201).json({ message: "user created successfully", data: adduser })
     } catch (error) {
@@ -40,14 +42,30 @@ async function edithikearray(req, res) {
             return res.status(404).json({ message: "user not found" })
         }
 
-        const updateuser = await User.findByIdAndUpdate(userid,
-            { $addToSet: { hikes: {
-                hike:hikeid,
-                booked:booked ?? false,
-                paid:paid ?? false
-            } } }, 
-            { new: true, runValidators: true }
-        ).populate("hikes.hike")
+        // $addToSet compares whole subdocuments, so the same hike with different flags would be added twice.
+        // If the hike is already on the user, update its flags instead of adding a new entry.
+        const alreadyadded = finduserid.hikes.some(h => h.hike.toString() === hikeid)
+
+        let updateuser
+        if (alreadyadded) {
+            const setflags = {}
+            if (booked !== undefined) setflags["hikes.$.booked"] = booked
+            if (paid !== undefined) setflags["hikes.$.paid"] = paid
+            updateuser = await User.findOneAndUpdate(
+                { _id: userid, "hikes.hike": hikeid },
+                { $set: setflags },
+                { new: true, runValidators: true }
+            ).populate("hikes.hike")
+        } else {
+            updateuser = await User.findByIdAndUpdate(userid,
+                { $push: { hikes: {
+                    hike:hikeid,
+                    booked:booked ?? false,
+                    paid:paid ?? false
+                } } },
+                { new: true, runValidators: true }
+            ).populate("hikes.hike")
+        }
 
         await Hike.findByIdAndUpdate(hikeid,
             { $addToSet: { peoplecoming: userid } }
@@ -73,7 +91,7 @@ async function edithikearray(req, res) {
 async function specificuser(req, res) {
 
     if (!req.params.id) {
-        return res.status(500).json({ message: "param is required" })
+        return res.status(400).json({ message: "param is required" })
     }
     try {
         const finduser = await User.findById(req.params.id).populate("hikes.hike")
@@ -210,7 +228,7 @@ async function doapost(req, res) {
         const userid = req.params.id
         if (!userid) {
             console.log("param is required")
-            return res.status(500).json({ message: "param is missing" })
+            return res.status(400).json({ message: "param is missing" })
         }
         const finduser = await User.findById(userid)
         if (!finduser) {
@@ -232,15 +250,15 @@ async function doapost(req, res) {
 async function getallpost(req,res){
     const getcurrentuser=req.params.id
     if(!getcurrentuser){
-        return res.status(500).json({message:"param needed"})
+        return res.status(400).json({message:"param needed"})
     }
 
     try {
         const finddata=await User.findById(getcurrentuser)
-        console.log("user found",finddata.name)
         if(!finddata){
             return res.status(404).json({message:"user not found"})
         }
+        console.log("user found",finddata.name)
         const findpost=finddata.posts
         console.log(findpost)
         return res.status(200).json({message:"posts found",data:findpost})
@@ -255,7 +273,7 @@ async function hikecompleted(req,res){
     const userid=req.params.id
     const hikeid=req.body.hikeid
     if(!userid || !hikeid){
-        return res.status(500).json({message:"param missing"})
+        return res.status(400).json({message:"param missing"})
     }
     try {
         const finduser=await User.findById(userid)
@@ -271,6 +289,9 @@ async function hikecompleted(req,res){
             { $set: { "hikes.$.completed": true } },
             { new: true, runValidators: true }
         )
+        if(!updateuser){
+            return res.status(404).json({message:"hike is not in this user's hikes"})
+        }
         return res.status(200).json({message:"hike completed",data:updateuser})
     } catch (error) {
         console.error(error)
@@ -285,7 +306,7 @@ async function editpost(req,res)
     const content=req.body.content
 
     if(!userid || !editpostid){
-        return res.status(500).json({message:"param missing"})
+        return res.status(400).json({message:"param missing"})
     }
     try {
         const editthepost=await User.findOneAndUpdate(
@@ -312,7 +333,7 @@ async function deleteapost(req, res) {
     const postid = req.body.postid;
 
     if (!userid || !postid) {
-        return res.status(500).json({ message: "param missing" });
+        return res.status(400).json({ message: "param missing" });
     }
 
     try {
@@ -350,7 +371,7 @@ async function editexperience(req,res){
     }
 
     try {
-        const finduser=User.findOne({id:userid})
+        const finduser=await User.findById(userid)
         if(!finduser){
             return res.status(404).json({message:"user does not exist"})
         }
@@ -364,4 +385,4 @@ async function editexperience(req,res){
     }
 }
 
-module.exports = { createuser, edithikearray, specificuser, similaritysearch, followersandfollowing, getallfollowersandfollowing, doapost , getallpost,hikecompleted,hikecompleted,editpost , deleteapost, editexperience}
+module.exports = { createuser, edithikearray, specificuser, similaritysearch, followersandfollowing, getallfollowersandfollowing, doapost , getallpost,hikecompleted,editpost , deleteapost, editexperience}

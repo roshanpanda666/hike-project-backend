@@ -19,6 +19,12 @@ connectdb().then(()=>{
 app.use("/api/hike",hikerouter)
 app.use("/api/user",userrouter)
 
+// global error handler: errors passed to next(err) (e.g. from authcontroller.protect) come here
+app.use((err,req,res,next)=>{
+    console.error(err)
+    return res.status(err.statusCode || 500).json({message:err.message || "server error"})
+})
+
 
 app.listen(port,()=>{
     console.log(`server is running on ${port}`)

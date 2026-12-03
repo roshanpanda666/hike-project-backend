@@ -37,7 +37,7 @@ exports.signup=async (req,res,next)=>{
 
 exports.login=async(req,res,next)=>{
 
-    const {email,password,name,number}=req.body;
+    const {email,password}=req.body;
 
     // check email and password exist 
     if(!email ||!password){
