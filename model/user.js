@@ -46,6 +46,22 @@ const userSchema = new mongoose.Schema(
     },
     { _id: false }
   ],
+    avatar: {
+      type: String, // public path, e.g. /uploads/avatars/<uuid>.jpg
+      default: "",
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: "",
+    },
+    homeLocation: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
     experience: {
       type: String,
       enum: ["Beginner", "Intermediate", "Advanced", "Expert"], // Optional: Restrict to specific levels

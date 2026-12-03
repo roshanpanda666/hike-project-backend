@@ -1,7 +1,8 @@
 const express=require("express")
 const {protect,restrictToSelf}=require("../middleware/auth")
 const validateId=require("../middleware/validateId")
-const {getUser,getSimilarUsers,updateExperience}=require("../controllers/users")
+const {getUser,getSimilarUsers,updateExperience,updateProfile,uploadAvatar,removeAvatar}=require("../controllers/users")
+const {imageUpload}=require("../middleware/upload")
 const {follow,getFollowers,getFollowing}=require("../controllers/social")
 const postsRouter=require("./posts")
 const bookingsRouter=require("./bookings")
@@ -12,6 +13,10 @@ router.param("id",validateId)
 
 // profile
 router.get("/:id",protect,getUser)
+router.patch("/:id",protect,restrictToSelf,updateProfile)
+router.route("/:id/avatar")
+    .post(protect,restrictToSelf,...imageUpload("avatars"),uploadAvatar)
+    .delete(protect,restrictToSelf,removeAvatar)
 router.get("/:id/similar",protect,getSimilarUsers)
 router.patch("/:id/experience",protect,restrictToSelf,updateExperience)
 

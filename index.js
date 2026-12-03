@@ -4,11 +4,22 @@ const authrouter=require("./routes/auth")
 const userrouter=require("./routes/users")
 const hikerouter=require("./routes/hikes")
 const errorHandler=require("./middleware/errorHandler")
+const {UPLOAD_ROOT}=require("./middleware/upload")
 
 const app=express()
-const port=4000
+const port=process.env.PORT || 4000
 
 app.use(express.json())
+
+// uploaded images: served as files only, never as pages
+app.use("/uploads",express.static(UPLOAD_ROOT,{
+    maxAge:"7d",
+    immutable:true, // file names are random and never reused
+    setHeaders:res=>{
+        res.setHeader("X-Content-Type-Options","nosniff")
+        res.setHeader("Content-Security-Policy","default-src 'none'")
+    },
+}))
 
 app.use("/api/auth",authrouter)
 app.use("/api/users",userrouter)

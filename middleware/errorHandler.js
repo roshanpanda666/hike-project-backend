@@ -11,6 +11,10 @@ module.exports=(err,req,res,next)=>{
         const field=Object.keys(err.keyValue || {})[0] || "value"
         return res.status(409).json({message:`${field} already exists`})
     }
+    if(err.name==="MulterError"){
+        const message=err.code==="LIMIT_FILE_SIZE" ? "Image is too large (max 5 MB)" : `Upload error: ${err.message}`
+        return res.status(err.code==="LIMIT_FILE_SIZE" ? 413 : 400).json({message})
+    }
     if(err.type==="entity.parse.failed"){
         return res.status(400).json({message:"invalid JSON body"})
     }

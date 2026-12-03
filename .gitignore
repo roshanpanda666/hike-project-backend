@@ -29,3 +29,6 @@ build/
 
 # local backups written by scripts/
 backups/
+
+# user uploads (photos, avatars)
+uploads/

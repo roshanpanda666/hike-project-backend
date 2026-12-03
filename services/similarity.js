@@ -152,7 +152,7 @@ async function findSimilarUsers(userId,{limit=10,page=1}={}){
         {$match:{score:{$gt:0}}},
         {$sort:{score:-1,_id:1}},
         paginate(limit,page,{
-            _id:1,name:1,experience:1,score:1,
+            _id:1,name:1,experience:1,avatar:1,score:1,
             reasons:{
                 sharedHikes:{$size:"$sharedHikes"},
                 hikedTogether:"$hikedTogether",
@@ -189,7 +189,7 @@ async function findPopularUsers(user,exclude,{limit,page}){
         }},
         {$sort:{followers:-1,hikeCount:-1,sameExperience:-1,_id:1}},
         paginate(limit,page,{
-            _id:1,name:1,experience:1,
+            _id:1,name:1,experience:1,avatar:1,
             score:{$literal:0},
             reasons:{popular:{$literal:true},followers:"$followers",hikes:"$hikeCount",sameExperience:"$sameExperience"},
         }),

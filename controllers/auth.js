@@ -27,3 +27,9 @@ exports.login=async(req,res)=>{
     }
     return res.status(200).json({message:"logged in",token:signToken(user._id)})
 }
+
+// GET /api/auth/me   (after protect) - the logged-in user, with their hikes
+exports.me=async(req,res)=>{
+    const user=await User.findById(req.user.id).populate("hikes.hike")
+    return res.status(200).json({message:"logged in user",data:user})
+}

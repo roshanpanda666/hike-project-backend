@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+/* dark mode follows the .dark class on <html> (set by ThemeToggle and the script in layout.js) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-500: #10b981;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #134e4a;
+  --color-ink: #0c1a1a;
+  --color-sun: #fcd34d;
+  --color-surface: #ffffff; /* cards, inputs */
+  --color-canvas: #f6f6f2; /* page background */
+}
+
+/* ---- dark theme: remap the palette, so components need few dark: classes ---- */
+.dark {
+  color-scheme: dark;
+  --color-canvas: oklch(15.5% 0.014 200);
+  --color-surface: oklch(20% 0.016 195);
+  --color-ink: oklch(95% 0.006 180);
+  /* stone, reversed: low numbers are dark panels, high numbers are light text */
+  --color-stone-50: oklch(23% 0.012 195);
+  --color-stone-100: oklch(26% 0.012 195);
+  --color-stone-200: oklch(31% 0.012 195);
+  --color-stone-300: oklch(37% 0.012 195);
+  --color-stone-400: oklch(58% 0.012 190);
+  --color-stone-500: oklch(71% 0.012 190);
+  --color-stone-600: oklch(77% 0.01 190);
+  --color-stone-700: oklch(85% 0.008 190);
+  --color-stone-800: oklch(90% 0.006 190);
+  --color-stone-900: oklch(95% 0.004 190);
+  --color-stone-950: oklch(98% 0.002 190);
+  /* brand: light tints become dark tints, dark text becomes light text */
+  --color-brand-50: oklch(27% 0.045 182);
+  --color-brand-100: oklch(32% 0.055 182);
+  --color-brand-200: oklch(42% 0.075 182);
+  --color-brand-700: oklch(80% 0.13 180);
+  --color-brand-800: oklch(86% 0.11 180);
+  --color-brand-900: oklch(91% 0.08 180);
+  --color-red-50: oklch(27% 0.07 25);
+  --color-red-600: oklch(72% 0.17 25);
+  --color-red-700: oklch(80% 0.13 25);
+}
+
+/* ---- home page scene colours: day (light) and night (dark) ---- */
+:root {
+  color-scheme: light;
+  --sky-top: #7fb6d8;
+  --sky-mid: #bfdbe8;
+  --sky-low: #f7dfbd;
+  --ridge-1: #a8c6cc;
+  --ridge-2: #7aa7aa;
+  --ridge-3: #4b8580;
+  --ridge-4: #2a5f57;
+  --ridge-5: #173f38;
+  --ridge-6: #0d2a25;
+  --fog: #e9f1f2;
+  --light: #fff4cf; /* sun or moon light on the slopes */
+  --light-strength: 0.45;
+  --orb: #fff7d6;
+  --orb-glow: rgba(255, 220, 150, 0.65);
+  --halo: rgba(255, 226, 170, 0.35);
+  --stars: 0;
+  --sheen: rgba(255, 236, 190, 0.35); /* light on cards nearest the sun */
+}
+.dark {
+  --sky-top: #040a14;
+  --sky-mid: #0c2233;
+  --sky-low: #24465a;
+  --ridge-1: #29495a;
+  --ridge-2: #1d3946;
+  --ridge-3: #142b33;
+  --ridge-4: #0c1e21;
+  --ridge-5: #061214;
+  --ridge-6: #030a0b;
+  --fog: #3b5f6e;
+  --light: #e8f0ff;
+  --light-strength: 0.42;
+  --orb: #f3f1e8;
+  --orb-glow: rgba(214, 228, 255, 0.45);
+  --halo: rgba(170, 200, 255, 0.22);
+  --stars: 1;
+  --sheen: rgba(190, 215, 255, 0.14);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-canvas text-ink transition-colors duration-300;
+}
+
+::selection {
+  @apply bg-brand-200 text-brand-900;
+}
+
+/* shared building blocks (Tailwind v4: @utility so they combine with other classes) */
+@utility input {
+  @apply w-full rounded-xl border border-stone-300/80 bg-surface px-3.5 py-2.5 text-sm shadow-xs outline-none transition placeholder:text-stone-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-stone-700;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-brand-700 text-white shadow-sm shadow-brand-900/20 hover:bg-brand-800 dark:bg-brand-600 dark:hover:bg-brand-500;
+}
+@utility btn-secondary {
+  @apply btn border border-stone-300 bg-surface text-stone-800 hover:border-stone-400 hover:bg-stone-50;
+}
+@utility btn-ghost {
+  @apply btn text-stone-600 hover:bg-stone-900/5 hover:text-stone-900;
+}
+@utility card {
+  @apply rounded-3xl border border-stone-200/80 bg-surface p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)];
+}
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-700;
+}
+@utility eyebrow {
+  @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-700;
+}
+
+/* fade-up on load for page content */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-rise {
+  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+/* glass panel over the home scene; the light spot follows the sun or moon (--lx, --ly set by Scene) */
+@utility glass {
+  @apply rounded-3xl border border-white/40 bg-surface/65 shadow-[0_8px_32px_-12px_rgba(0,0,0,0.25)] backdrop-blur-md dark:border-white/10 dark:bg-surface/55;
+  background-image: radial-gradient(circle at var(--lx, 80%) var(--ly, 15%), var(--sheen), transparent 55vmax);
+  background-attachment: fixed;
+}
+
+@keyframes twinkle {
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-rise { animation: none; }
+}
