@@ -118,3 +118,12 @@ exports.protect = async (req, res, next) => {
         next(err);
     }
 };
+
+// Only allow a user to act on their own account: the :id in the URL must match the logged-in user.
+// Use after protect, which sets req.user.
+exports.restrictToSelf = (req, res, next) => {
+    if (req.params.id !== req.user.id) {
+        return res.status(403).json({ message: "You can only change your own account" });
+    }
+    next();
+};

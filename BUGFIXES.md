@@ -128,5 +128,23 @@ Fixes 5 and 6 write to the database, so they were not run against Atlas. Test th
 
 ## Still open
 
-- Only `GET /api/hike/gethikedata` uses `protect`. All other user routes take the user id from the URL, so anyone can edit any user's posts, follows or hikes. Moving these routes behind `protect` and using `req.user._id` would fix this.
+- ~~Only `GET /api/hike/gethikedata` uses `protect`.~~ Fixed: see "Route protection" below. Hike routes `create` and `specifichike` are still public.
 - An invalid ObjectId (for example `/find/abc`) still returns `500` from a `CastError`. Mapping `CastError` to `400` in the error handler would fix this.
+
+## Route protection for user routes
+
+**Files:** `controllers/authcontroller.js`, `routes/user.js`
+
+**Problem:** Every user route except `gethikedata` was open. Any caller could read or change any user's data by putting that user's id in the URL.
+
+**Change:** A new `restrictToSelf` middleware returns `403` unless the `:id` in the URL matches the logged-in user (`req.user.id`). It runs after `protect`. URLs are unchanged.
+
+| Route | Access |
+|---|---|
+| `POST /create`, `/signup`, `/login` | Public |
+| `GET /find/:id`, `/findsimilaruser/:id`, `/findfollowerof/:id`, `/getallpost/:id` | Logged in (`protect`) |
+| `PATCH /edithike/:id`, `/increasefollowingof/:id`, `/doapost/:id`, `/hikecompleted/:id`, `/editpost/:id`, `/deletepost/:id`, `/edituserexp/:id` | Logged in, own account only (`protect`, `restrictToSelf`) |
+
+Clients must now send `Authorization: Bearer <token>` (from `/signup` or `/login`) on every protected route.
+
+**Verified:** No token returns `401`. A valid token can read any profile (`200`). A write to another user's id returns `403`, and the database is not touched.
