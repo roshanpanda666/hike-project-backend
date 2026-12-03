@@ -26,3 +26,6 @@ Thumbs.db
 coverage/
 dist/
 build/
+
+# local backups written by scripts/
+backups/

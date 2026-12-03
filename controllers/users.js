@@ -1,4 +1,5 @@
 const User=require("../model/user")
+const {findSimilarUsers}=require("../services/similarity")
 
 // GET /api/users/:id
 exports.getUser=async(req,res)=>{
@@ -9,28 +10,31 @@ exports.getUser=async(req,res)=>{
     return res.status(200).json({message:"user found",data:user})
 }
 
-// GET /api/users/:id/similar
-// Other users who have at least one hike in common with this user.
+// GET /api/users/:id/similar?limit=10&page=1
+// Other users ranked by shared hikes, similar hikes, mutual follows and experience level.
 exports.getSimilarUsers=async(req,res)=>{
-    const userid=req.params.id
+    const limit=req.query.limit===undefined ? 10 : Number(req.query.limit)
+    const page=req.query.page===undefined ? 1 : Number(req.query.page)
+    if(!Number.isInteger(limit) || limit<1 || limit>50){
+        return res.status(400).json({message:"limit must be a whole number from 1 to 50"})
+    }
+    if(!Number.isInteger(page) || page<1){
+        return res.status(400).json({message:"page must be a whole number from 1"})
+    }
 
-    const exists=await User.exists({_id:userid})
-    if(!exists){
+    const result=await findSimilarUsers(req.params.id,{limit,page})
+    if(!result){
         return res.status(404).json({message:"user not found"})
     }
-
-    // flat array of this user's hike ids
-    const hikeIds=await User.distinct("hikes.hike",{_id:userid})
-    if(hikeIds.length===0){
-        return res.status(200).json({message:"user has no hikes",data:[],count:0})
-    }
-
-    const similar=await User.find({
-        _id:{$ne:userid},
-        "hikes.hike":{$in:hikeIds}
-    }).populate("hikes.hike")
-
-    return res.status(200).json({message:"similar users found",data:similar,count:similar.length})
+    return res.status(200).json({
+        message:result.basis==="similar" ? "similar users found" : "no similar users yet; showing popular hikers",
+        basis:result.basis,
+        data:result.data,
+        count:result.data.length,
+        total:result.total,
+        page,
+        limit,
+    })
 }
 
 // PATCH /api/users/:id/experience   body: { experience }

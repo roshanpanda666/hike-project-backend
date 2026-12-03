@@ -97,6 +97,10 @@ userSchema.pre("save", async function () {
 userSchema.methods.comparePassword = async function (candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
 };
+// indexes for similar-user search: find users by hike, and by who follows them
+userSchema.index({ "hikes.hike": 1 });
+userSchema.index({ follower: 1 });
+
 // Create and export the model
 const User = mongoose.model("users", userSchema);
 
