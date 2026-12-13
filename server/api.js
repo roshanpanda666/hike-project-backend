@@ -18,6 +18,7 @@ import * as treks from './handlers/treks.js'
 const ROUTES = [
   ['POST', '/auth/signup', 'public', auth.signup],
   ['POST', '/auth/login', 'public', auth.login],
+  ['POST', '/auth/logout', 'login', auth.logout],
   ['GET', '/auth/me', 'login', auth.me],
 
   ['GET', '/users/:id', 'login', users.getUser],
@@ -69,9 +70,10 @@ function match(parts, segments) {
  *   body:   parsed JSON body (or the text fields of a multipart form)
  *   form:   FormData for uploads, else null
  *   token:  the login token, if any
+ *   ip:     the client's IP address, if known (rate limits on login and signup)
  * Returns { status, json }. json has been through JSON (ids and dates are strings), exactly as a client sees it.
  */
-export async function dispatch({ method, path, query = {}, body, form = null, token }) {
+export async function dispatch({ method, path, query = {}, body, form = null, token, ip }) {
   const segments = path.split('/').filter(Boolean)
   let found = null
   for (const route of ROUTES) {
@@ -93,7 +95,7 @@ export async function dispatch({ method, path, query = {}, body, form = null, to
     const user = route.access === 'public' ? null : await userFromToken(token)
     if (route.access === 'self' && params.id !== user.id) throw new HttpError(403, 'You can only change your own account')
 
-    const ctx = { params, query, body: body && typeof body === 'object' ? body : {}, form, user }
+    const ctx = { params, query, body: body && typeof body === 'object' ? body : {}, form, user, ip }
     const [status, json] = await route.handler(ctx)
     return { status, json: JSON.parse(JSON.stringify(json)) }
   } catch (err) {

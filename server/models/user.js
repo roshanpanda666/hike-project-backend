@@ -23,6 +23,7 @@ const userSchema = new mongoose.Schema(
     follower: [{ type: mongoose.Schema.Types.ObjectId, ref: 'users' }],
     following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'users' }],
     posts: [{ content: { type: String, required: true } }], // each post gets its own _id
+    tokenVersion: { type: Number, default: 0 }, // bumped on logout to revoke older login tokens (server/auth.js)
   },
   {
     timestamps: true,
@@ -30,6 +31,7 @@ const userSchema = new mongoose.Schema(
       // a freshly created user (signup) still holds the hash in memory; strip it from responses
       transform: (doc, ret) => {
         delete ret.password
+        delete ret.tokenVersion
         return ret
       },
     },

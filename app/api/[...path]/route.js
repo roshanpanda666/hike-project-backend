@@ -22,6 +22,12 @@ async function readLimited(request, limit) {
   return Buffer.concat(chunks)
 }
 
+// The first address in X-Forwarded-For, as set by the hosting proxy (Vercel, nginx).
+// Behind no proxy a client can fake this header, so the per-account login limit matters more.
+function clientIp(request) {
+  return request.headers.get('x-forwarded-for')?.split(',')[0].trim() || request.headers.get('x-real-ip') || undefined
+}
+
 async function handle(request, { params }) {
   const { path } = await params
   const url = new URL(request.url)
@@ -64,6 +70,7 @@ async function handle(request, { params }) {
     body,
     form,
     token,
+    ip: clientIp(request),
   })
   return json(result, status)
 }

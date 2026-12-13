@@ -1,6 +1,8 @@
 // Collects upcoming treks from trekking operators' own websites into the externaltreks collection.
 //
-//   node --env-file=.env scripts/scrape-treks.mjs [--dry-run] [--site indiahikes|bikat] [--max-pages 40]
+//   node --env-file=.env scripts/scrape-treks.mjs [--apply] [--site indiahikes|bikat] [--max-pages 40]
+//
+// Without --apply it is a dry run: it prints what it found and writes nothing. --dry-run is still accepted.
 //
 // Polite by design: identifies itself, obeys robots.txt for our user agent, waits at least 3 s between
 // requests to a site (longer if robots.txt asks), stops a site on 403/429/503, caps pages per run,
@@ -134,9 +136,11 @@ function politeClient(site, { maxPages, log }) {
 // ---------- run ----------
 
 function parseArgs(argv) {
-  const args = { dryRun: false, site: '', maxPages: 40 }
+  // writing to the database is opt-in: MONGOURI in .env may be production
+  const args = { dryRun: true, site: '', maxPages: 40 }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--dry-run') args.dryRun = true
+    else if (argv[i] === '--apply') args.dryRun = false
     else if (argv[i] === '--site') args.site = argv[++i] || ''
     else if (argv[i] === '--max-pages') args.maxPages = Number(argv[++i])
     else throw new Error(`unknown argument: ${argv[i]}`)
@@ -164,7 +168,8 @@ export async function saveTreks(source, { treks, listed }, { scrapedAt = new Dat
   }))
   const written = ops.length ? await ExternalTrek.bulkWrite(ops, { ordered: false }) : { upsertedCount: 0, modifiedCount: 0 }
   // only treks missing from the site's own index are retired; treks we skipped for the page cap stay as they are
-  const retired = retire
+  // an empty index means the site's layout changed or the fetch failed, not that every trek is gone
+  const retired = retire && listed.size > 0
     ? await ExternalTrek.updateMany({ source: source.name, active: true, url: { $nin: [...listed] } }, { $set: { active: false } })
     : { modifiedCount: 0 }
   return { added: written.upsertedCount, updated: written.modifiedCount, retired: retired.modifiedCount }
@@ -175,6 +180,7 @@ async function main() {
   const sources = args.site ? SOURCES.filter((s) => s.name === args.site) : SOURCES
   if (sources.length === 0) throw new Error(`unknown site "${args.site}"; known: ${SOURCES.map((s) => s.name).join(', ')}`)
 
+  if (args.dryRun) console.log('Dry run: nothing is written. Pass --apply to save to the database.')
   if (!args.dryRun) {
     if (!process.env.MONGOURI) throw new Error('MONGOURI is not set')
     await mongoose.connect(process.env.MONGOURI)

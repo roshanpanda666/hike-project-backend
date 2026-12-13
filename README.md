@@ -35,8 +35,9 @@ For production: `npm run build && npm start`.
 
 - **One route table for the backend.** Every endpoint is a row in `server/api.js`, with its access rule (`public`, `login`, or `self` = only your own account). Handlers live in `server/handlers/`, models in `server/models/`.
   - Pages and server actions call that table in-process through `lib/api.js` (no HTTP hop, no backend URL).
-  - Other clients (Postman, a future mobile app) use the same endpoints over HTTP at `/api/...` through `app/api/[...path]/route.js`, with `Authorization: Bearer <token>` from `POST /api/auth/login`. The URLs are the ones listed in `CLEANUP.md`.
-- **Login token.** The JWT from `/api/auth/login` is stored in an httpOnly cookie named `token` (`lib/session.js`). Browser JavaScript cannot read it. The cookie expires when the JWT does.
+  - Other clients (Postman, a future mobile app) use the same endpoints over HTTP at `/api/...` through `app/api/[...path]/route.js`, with `Authorization: Bearer <token>` from `POST /api/auth/login`. The URLs are the ones listed in `docs/CLEANUP.md`.
+- **Login token.** The JWT from `/api/auth/login` is stored in an httpOnly cookie named `token` (`lib/session.js`). Browser JavaScript cannot read it. The cookie expires when the JWT does, and is always `Secure`. Logging out also revokes the token on the server (`tokenVersion` on the user). Login allows 5 failures per account and 20 tries per IP every 15 minutes; signup allows 5 per IP per hour (`server/rate-limit.js`, in memory, per server process).
+- **Trek scraper.** `npm run scrape:treks` is a dry run by default. Add `-- --apply` to write to the database in `MONGOURI`.
 - **Auth checks.** `proxy.js` sends visitors without a `token` cookie away from protected pages; this is a quick check only. Each page then verifies the token (`lib/dal.js`, `server/auth.js`). An expired or fake token sends the user to `/login`.
 - **Streaming.** Cache Components is on (the Next 16 default), so anything that reads the cookie is wrapped in `<Suspense>`: the nav in `app/layout.js`, and pages through `app/loading.js`. The page shell renders instantly, and the user-specific parts stream in.
 - **Photos.** Profile photos and hike photos are uploaded through server actions. Images are stored in `uploads/` (gitignored; change with `UPLOAD_DIR`). Only JPEG, PNG, WebP or GIF up to 5 MB are accepted, checked by the file's bytes, not just its type (`server/uploads.js`). Only people booked on a hike can add photos to it, and only the uploader can delete a photo. `app/uploads/[...path]/route.js` serves them, with headers that stop browsers from treating them as pages. On serverless hosting, local disk is not kept between deploys: move uploads to object storage (S3, R2) before deploying there.
@@ -55,7 +56,7 @@ server/
   api.js             the route table and dispatcher
   handlers/          auth, users, social, posts, bookings, hikes
   models/            user, hike
-  similarity.js      similar-user ranking (see SIMILARITY.md)
+  similarity.js      similar-user ranking (see docs/SIMILARITY.md)
   auth.js, db.js, http.js, uploads.js
 scripts/             repair-references.cjs (npm run repair)
 proxy.js             redirects logged-out visitors from protected pages

@@ -12,8 +12,9 @@ export const isObjectId = (value) => typeof value === 'string' && /^[a-f\d]{24}$
 // Turns any error into { status, json }. Unexpected errors are logged, never sent.
 export function errorResponse(err) {
   if (err instanceof HttpError && err.status < 500) return reply(err.status, err.message)
-  if (err?.name === 'CastError') return reply(400, `invalid ${err.path}: ${err.value}`)
-  if (err?.name === 'ValidationError') return reply(400, err.message)
+  // name the field only: never echo the client's value or Mongoose's internal wording
+  if (err?.name === 'CastError') return reply(400, `invalid ${err.path}`)
+  if (err?.name === 'ValidationError') return reply(400, `invalid or missing: ${Object.keys(err.errors || {}).join(', ') || 'value'}`)
   if (err?.code === 11000) {
     const field = Object.keys(err.keyValue || {})[0] || 'value'
     return reply(409, `${field} already exists`)

@@ -42,6 +42,7 @@ Removed: `controllers/authcontroller.js`, `controllers/user.js`, `controllers/hi
 | `POST /api/user/signup` | `POST /api/auth/signup` | public |
 | `POST /api/user/login` | `POST /api/auth/login` | public |
 | `POST /api/user/create` | **Removed.** Use `POST /api/auth/signup`. | |
+| (new) | `POST /api/auth/logout`: ends every login of the user (older tokens stop working) | login |
 
 ### Users
 

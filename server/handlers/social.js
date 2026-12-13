@@ -12,8 +12,19 @@ export async function follow({ params, body }) {
   const target = await User.findByIdAndUpdate(targetId, { $addToSet: { follower: currentId } })
   if (!target) throw new HttpError(404, 'user to follow not found')
 
-  const current = await User.findByIdAndUpdate(currentId, { $addToSet: { following: targetId } }, { returnDocument: 'after' })
-    .populate('following', PUBLIC)
+  // two documents, no transaction (local MongoDB is often a standalone server without them):
+  // if the second write fails, undo the first so the pair never disagrees. Retrying is safe ($addToSet).
+  let current
+  try {
+    current = await User.findByIdAndUpdate(currentId, { $addToSet: { following: targetId } }, { returnDocument: 'after' })
+      .populate('following', PUBLIC)
+    if (!current) throw new HttpError(404, 'user not found')
+  } catch (err) {
+    if (!target.follower.some((id) => String(id) === currentId)) {
+      await User.updateOne({ _id: targetId }, { $pull: { follower: currentId } }).catch(() => {})
+    }
+    throw err
+  }
   return [200, { message: 'now following', data: current.following }]
 }
 

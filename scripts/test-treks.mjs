@@ -191,6 +191,9 @@ test('listTreks', async (t) => {
   // a run cut short never retires anything
   const partial = await saveTreks(source, { treks: kept.slice(0, 1), listed: new Set() }, { retire: false })
   assert.equal(partial.retired, 0)
+  // an empty index (layout change, failed fetch) never retires anything either
+  const empty = await saveTreks(source, { treks: [], listed: new Set() })
+  assert.equal(empty.retired, 0)
 
   await t.test('only active, sorted by next upcoming date then name', async () => {
     const [status, json] = await listTreks({ query: {} })

@@ -73,6 +73,9 @@ export async function deleteHike({ params, user }) {
 }
 
 // POST /api/hikes/:id/photos   multipart: photo, caption?  - only people booked on the hike
+// number of photos on a hike uploaded by userId (aggregation expression)
+const myPhotoCount = (userId) => ({ $size: { $filter: { input: { $ifNull: ['$photos', []] }, cond: { $eq: ['$$this.user', userId] } } } })
+
 export async function addPhoto({ params, user, form }) {
   if (!(await User.exists({ _id: user._id, 'hikes.hike': params.id }))) {
     if (!(await Hike.exists({ _id: params.id }))) throw new HttpError(404, 'hike not found')
@@ -80,16 +83,21 @@ export async function addPhoto({ params, user, form }) {
   }
   const [mine] = await Hike.aggregate([
     { $match: { _id: new mongoose.Types.ObjectId(params.id) } },
-    { $project: { n: { $size: { $filter: { input: { $ifNull: ['$photos', []] }, cond: { $eq: ['$$this.user', user._id] } } } } } },
+    { $project: { n: myPhotoCount(user._id) } },
   ])
   if ((mine?.n || 0) >= MAX_PHOTOS_PER_USER) throw new HttpError(429, `You can add up to ${MAX_PHOTOS_PER_USER} photos to a hike`)
   const url = await saveImage(form?.get('photo'), 'hikes')
   const caption = typeof form?.get('caption') === 'string' ? form.get('caption').slice(0, 200) : ''
-  const hike = await Hike.findByIdAndUpdate(params.id, { $push: { photos: { url, user: user._id, caption } } }, { returnDocument: 'after', runValidators: true })
-    .populate('photos.user', 'name avatar')
+  // the cap is checked again inside the update, so uploads sent at the same moment cannot pass it
+  const hike = await Hike.findOneAndUpdate(
+    { _id: params.id, $expr: { $lt: [myPhotoCount(user._id), MAX_PHOTOS_PER_USER] } },
+    { $push: { photos: { url, user: user._id, caption } } },
+    { returnDocument: 'after', runValidators: true },
+  ).populate('photos.user', 'name avatar')
   if (!hike) {
     await removeUpload(url)
-    throw new HttpError(404, 'hike not found')
+    if (!(await Hike.exists({ _id: params.id }))) throw new HttpError(404, 'hike not found')
+    throw new HttpError(429, `You can add up to ${MAX_PHOTOS_PER_USER} photos to a hike`)
   }
   return [201, { message: 'photo added', data: hike.photos.at(-1) }]
 }
